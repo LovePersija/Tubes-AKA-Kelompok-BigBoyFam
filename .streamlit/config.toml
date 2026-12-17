@@ -1,0 +1,13 @@
+[theme]
+base = "light"
+primaryColor = "#00B4D8"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F3F7FB"
+textColor = "#0B1F3A"
+
+[server]
+# Dataset Amazon 2023 asli berukuran ~350 MB
+maxUploadSize = 1024
+
+[browser]
+gatherUsageStats = false

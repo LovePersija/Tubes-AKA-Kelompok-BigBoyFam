@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StockWise – Smart Display Optimizer</title>
+<meta name="claude:search" content="Aplikasi seller center e-commerce StockWise untuk memilih produk yang dipajang di etalase gudang display berkapasitas terbatas. Pengguna menjelajah katalog produk berkartu, mengatur berat display dan margin, lalu mengisi etalase otomatis dengan 0/1 Knapsack (Dynamic Programming dan brute force rekursif dalam Python via Pyodide). Tampilan toko online navy, putih, dan cyan dengan katalog, keranjang etalase, perbandingan algoritma, dan benchmark.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --navy:#0B1F3A;--navy3:#1E4B7A;--cyan:#00B4D8;--cyand:#0096B7;
+ --bg:light-dark(#F1F5F9,#07111f);--card:light-dark(#fff,#0f2340);--ink:light-dark(#0B1F3A,#E6F0FA);
+ --mut:light-dark(#5B6B82,#9fb3c8);--line:light-dark(#E3EAF3,#1f3a5c);--soft:light-dark(#EAF6FB,#0b2a44);
+ --ok:#12B76A;--warn:#F79009;--bad:#E5484D;--star:#F5A524}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code,pre{font-family:"JetBrains Mono",monospace}
+header{background:var(--navy);color:#fff;position:sticky;top:0;z-index:5;box-shadow:0 2px 12px rgba(0,0,0,.15)}
+.bar1{display:flex;gap:18px;align-items:center;max-width:1320px;margin:auto;padding:12px 18px}
+.logo{font-weight:800;font-size:22px;letter-spacing:.1em;white-space:nowrap;line-height:1}.logo span{color:var(--cyan)}.logo small{display:block;font-size:11px;letter-spacing:.04em;font-weight:500;opacity:.7;margin-top:3px}
+.search{flex:1;display:flex;background:#fff;border-radius:10px;overflow:hidden}
+.search input{border:0;border-radius:0;color:#0B1F3A;background:#fff}
+.search button{border-radius:0;background:var(--cyan);padding:0 18px}
+.cartbtn{position:relative;background:transparent;border:1px solid rgba(255,255,255,.25);display:flex;gap:8px;align-items:center;white-space:nowrap}
+.cartbtn i{position:absolute;top:-7px;right:-7px;background:var(--cyan);color:#fff;font-style:normal;font-size:11px;border-radius:99px;min-width:20px;height:20px;display:grid;place-items:center;padding:0 5px}
+nav{background:#13315C}nav div{display:flex;gap:2px;max-width:1320px;margin:auto;padding:0 12px;overflow-x:auto}
+nav a{flex:none;color:#cfe0f1;text-decoration:none;padding:12px 14px;font-weight:600;font-size:14px;white-space:nowrap;border-bottom:3px solid transparent;min-height:44px;display:flex;align-items:center}
+nav a:hover{color:#fff}nav a.on{color:#fff;border-bottom-color:var(--cyan)}
+main{max-width:1320px;margin:auto;padding:20px 18px 60px}
+h1{font-size:clamp(22px,3vw,30px);line-height:1.1;margin:0 0 4px}h2{font-size:18px;margin:26px 0 12px}
+.lead{color:var(--mut);margin:0 0 16px}
+.grid{display:grid;gap:14px}.k4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.c2{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:center}
+.stat .ic{width:44px;height:44px;border-radius:12px;background:var(--soft);color:var(--cyand);display:grid;place-items:center;flex:none}
+.stat b{display:block;font-size:12px;color:var(--mut);font-weight:600}.stat .v{font-size:22px;font-weight:800;line-height:1.2}.stat small{color:var(--mut);font-size:12px}
+.chart{height:330px}
+label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin-bottom:4px}
+input,select{font:inherit;font-size:16px;width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:44px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+input[type=checkbox]{width:18px;height:18px;min-height:0;accent-color:var(--cyan)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.row>div{flex:1 1 160px}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;background:var(--navy);color:#fff}
+button:hover{background:var(--cyand)}button.cy{background:var(--cyan)}button.cy:hover{background:var(--cyand)}button.ghost{background:var(--soft);color:var(--ink)}button:disabled{opacity:.5;cursor:wait}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:700}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700}
+.b-ok{background:#D1FADF;color:#05603A}.b-warn{background:#FEF0C7;color:#93370D}.b-bad{background:#FEE4E2;color:#912018}.b-skip{background:#EAECF0;color:#344054}.b-cy{background:#D7F5FC;color:#035E73}
+.note{color:var(--mut);font-size:13px;margin:6px 0}
+.alert{background:var(--soft);border-left:4px solid var(--cyan);padding:10px 14px;border-radius:8px;margin:10px 0}
+pre{background:#0B1F3A;color:#E6F0FA;padding:14px;border-radius:12px;font-size:13px;line-height:1.5}
+.seg{display:flex;flex-wrap:wrap;gap:8px}.seg label{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 14px;color:var(--ink);font-size:15px;cursor:pointer;margin:0;min-height:44px;background:var(--card)}.seg label:has(input:checked){border-color:var(--cyan);background:var(--soft);box-shadow:0 0 0 1px var(--cyan)}.seg small{color:var(--mut);font-weight:500}.seg input{accent-color:var(--cyan);width:18px;height:18px;min-height:0;flex:none;margin:0}.seg small{display:block}
+.view{display:none}.view.on{display:block}
+.banner{background:linear-gradient(110deg,#0B1F3A 0%,#1E4B7A 60%,#00B4D8 130%);color:#fff;border-radius:18px;padding:26px 28px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:center;min-height:220px}
+.banner h1{font-size:clamp(24px,3.4vw,38px)}.banner p{color:#d6e6f5;margin:8px 0 16px;max-width:56ch}
+.shelf{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:rgba(255,255,255,.08);border-radius:14px;padding:12px;border:1px solid rgba(255,255,255,.15)}
+.shelf span{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.1);color:rgba(255,255,255,.35)}
+.shelf span.f{background:#fff;color:var(--navy)}.shelf svg{width:55%;height:55%}
+.cats{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+.cat{flex:none;width:122px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 8px;text-align:center;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--ink);min-height:0}
+.cat:hover{border-color:var(--cyan);background:var(--card)}.cat .th{width:48px;height:48px;margin:0 auto 8px;border-radius:12px;display:grid;place-items:center}.cat .th svg{width:26px;height:26px}
+.cat small{display:block;color:var(--mut);font-weight:500}
+.cat-layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:18px;align-items:start}
+.filters{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;position:sticky;top:124px;display:grid;gap:12px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;transition:box-shadow .15s,transform .15s}
+.pc:hover{box-shadow:0 8px 24px rgba(11,31,58,.12);transform:translateY(-2px)}
+.pc.sel{border-color:var(--cyan);box-shadow:0 0 0 2px var(--cyan)}
+.img{aspect-ratio:4/3;display:grid;place-items:center;position:relative}.img svg{width:40%;height:40%}
+.img .tag{position:absolute;top:8px;left:8px}.img .in{position:absolute;top:8px;right:8px}
+.pc .body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:3px;flex:1}
+.pc .t{font-size:14px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
+.pc .p{font-size:18px;font-weight:800}.lp{color:var(--mut);text-decoration:line-through;font-size:12.5px;margin-left:6px;font-weight:500}.disc{color:var(--bad);font-size:12.5px;font-weight:700;margin-left:4px}
+.pc .r{font-size:12.5px;color:var(--mut)}.pc .r b{color:var(--star)}
+.pc .ft{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:auto;padding-top:8px;border-top:1px dashed var(--line);font-size:12.5px}
+.pc .ft input{width:60px;min-height:32px;padding:3px 6px;font-size:14px}
+.prof{color:var(--ok);font-weight:700}
+.pager{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:16px}
+.opt-layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px;align-items:start}
+.cart{background:var(--card);border:1px solid var(--line);border-radius:16px;position:sticky;top:124px;overflow:hidden}
+.cart .hd{background:var(--navy);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cart .items{max-height:380px;overflow:auto}
+.ci{display:flex;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);align-items:center}
+.ci .th{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;flex:none}.ci .th svg{width:24px;height:24px}
+.ci .nm{font-size:13.5px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ci small{color:var(--mut)}.ci .pr{margin-left:auto;text-align:right;white-space:nowrap;font-size:13px}
+.sum{padding:14px 16px;display:grid;gap:6px;font-size:14px}.sum>div{display:flex;justify-content:space-between;gap:8px}.sum .tot{font-size:18px;font-weight:800;border-top:1px solid var(--line);padding-top:8px}
+.cap{height:12px;background:var(--line);border-radius:99px;overflow:hidden}.cap i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--navy3))}
+.empty{padding:28px 18px;text-align:center;color:var(--mut)}
+.prog{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:8px 0}.prog i{display:block;height:100%;width:0;background:var(--cyan)}
+.tree{width:100%;max-width:720px;height:auto;display:block;margin:auto}
+details.card summary{cursor:pointer;font-weight:700;min-height:28px}
+#boot{position:fixed;inset:0;background:rgba(11,31,58,.95);color:#fff;display:grid;place-items:center;z-index:9;text-align:center;padding:20px}
+#boot .pb{width:min(360px,80vw);height:8px;background:rgba(255,255,255,.15);border-radius:9px;overflow:hidden;margin:14px auto}#boot .pb i{display:block;height:100%;width:10%;background:var(--cyan);transition:width .3s}
+@media(max-width:980px){.cat-layout,.opt-layout{grid-template-columns:1fr}.filters,.cart{position:static}.banner{grid-template-columns:1fr}.shelf{display:none}}
+@media(max-width:640px){.bar1{flex-wrap:wrap}.search{order:3;flex-basis:100%}.pgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cartbtn span{display:none}.banner{padding:20px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="boot"><div><div class="logo" style="font-size:30px">STOCK<span>WISE</span></div><p id="bootmsg">Menyiapkan toko… memuat Python (Pyodide)</p><div class="pb"><i id="bootbar"></i></div><p class="note" style="color:#9fb3c8">Algoritma knapsack dijalankan dalam Python asli, bukan JavaScript.</p></div></div>
+<header>
+ <div class="bar1">
+  <div class="logo">STOCK<span>WISE</span><small>Smart Display Optimizer</small></div>
+  <form class="search" id="gsearch"><input id="g-q" placeholder="Cari produk, ASIN, atau kategori" aria-label="Cari produk"><button type="submit" aria-label="Cari"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button></form>
+  <button class="cartbtn" id="g-cart" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9h18l-1.5 11h-15zM8 9V6a4 4 0 0 1 8 0v3"/></svg><span>Etalase</span><i id="g-count">0</i></button>
+ </div>
+ <nav><div id="nav"></div></nav>
+</header>
+<main>
+<section class="view" id="v-dashboard">
+ <div class="banner"><div><h1>Isi etalase dengan kombinasi produk paling untung</h1><p id="ban-txt">Gudang display punya ruang terbatas. StockWise memilih produk yang dipajang agar estimasi profit maksimum tanpa melebihi kapasitas, memakai 0/1 Knapsack.</p><button class="cy" id="ban-go">Optimasi etalase sekarang</button></div><div class="shelf" id="ban-shelf"></div></div>
+ <h2>Ringkasan toko</h2>
+ <div class="grid k4" id="dash-kpi"></div>
+ <p class="note" id="dash-src"></p>
+ <h2>Belanja per kategori</h2>
+ <div class="cats" id="dash-cats"></div>
+ <h2>Produk paling menguntungkan</h2>
+ <div class="pgrid" id="dash-top"></div>
+ <div class="grid c2" style="margin-top:18px"><div class="card"><div id="ch-cat" class="chart"></div></div><div class="card"><div id="ch-price" class="chart"></div></div></div>
+</section>
+<section class="view" id="v-products">
+ <h1>Katalog produk</h1><p class="lead">Kelola data produk: upload dataset, cek kesehatan data, atur berat display dan margin.</p>
+ <details class="card" id="data-panel"><summary>Sumber data &amp; kesehatan data <span class="note" id="src-note"></span></summary>
+  <div class="row" style="margin-top:12px">
+   <div><label for="f-prod">amazon_products.csv</label><input type="file" id="f-prod" accept=".csv"></div>
+   <div><label for="f-cat">amazon_categories.csv (opsional)</label><input type="file" id="f-cat" accept=".csv"></div>
+   <div style="flex:0 1 150px"><label for="f-rows">Sampel acak (baris)</label><input type="number" id="f-rows" value="20000" min="100" step="1000"></div>
+   <div style="flex:0 0 auto"><button id="b-load">Muat dataset</button> <button class="ghost" id="b-sample">Data bawaan</button></div>
+  </div>
+  <div class="grid k4" id="q-kpi" style="margin-top:14px"></div>
+  <div class="grid c2" style="margin-top:14px"><div><div id="ch-miss" class="chart" style="height:250px"></div></div>
+   <div><b>Data cleaning</b>
+    <p><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="c-dup" checked> Hapus duplikat ASIN</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="c-price" checked> Hapus harga kosong / ≤ 0</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="c-fill" checked> Isi missing (judul, kategori, rating, ulasan)</label></p>
+    <button id="b-clean">Terapkan cleaning</button><p class="note" id="clean-log"></p></div></div>
+ </details>
+ <div class="cat-layout" style="margin-top:16px">
+  <aside class="filters">
+   <div><label for="s-cat">Kategori</label><select id="s-cat"></select></div>
+   <div><label for="s-sort">Urutkan</label><select id="s-sort"><option value="">Paling relevan</option><option value="asc">Harga termurah</option><option value="desc">Harga termahal</option><option value="profit">Estimasi profit tertinggi</option><option value="rating">Rating tertinggi</option></select></div>
+   <div><label for="s-min">Harga min–maks (USD)</label><div class="row" style="gap:6px"><div><input type="number" id="s-min" placeholder="Min" aria-label="Harga minimum"></div><div><input type="number" id="s-max" placeholder="Maks" aria-label="Harga maksimum"></div></div></div>
+   <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="s-best"> Hanya Best Seller</label>
+   <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:0">
+   <div><label for="w-method">Berat display</label><select id="w-method"><option value="hash">Estimasi dari ASIN (1–10)</option><option value="price_tier">Tingkat harga (1/2/4/6/8)</option><option value="uniform">Seragam</option></select></div>
+   <div><label for="w-uni">Berat seragam (unit)</label><input type="number" id="w-uni" value="3" min="1"></div>
+   <div><label for="margin">Profit margin (%)</label><input type="number" id="margin" value="25" min="1" max="100" step="0.5"></div>
+   <p class="note" style="margin:0">Estimasi profit = harga × margin (asumsi, bukan keuntungan aktual). Dataset tidak punya kolom berat, jadi berat diestimasi dan bisa diedit di tiap kartu.</p>
+  </aside>
+  <div><p class="note" id="s-count" style="margin-top:0"></p><div class="pgrid" id="p-grid"></div><div class="pager" id="pager"></div></div>
+ </div>
+</section>
+<section class="view" id="v-optimization">
+ <h1>Optimasi etalase</h1><p class="lead">Pilih produk yang dipajang di gudang display: total berat ≤ kapasitas, estimasi profit maksimum.</p>
+ <div class="opt-layout">
+  <div>
+   <div class="card">
+    <h2 style="margin-top:0">1. Pilih algoritma &amp; input size</h2>
+    <div class="seg" role="radiogroup" aria-label="Algoritma">
+     <label><input type="radio" name="o-algo" value="iterative"><span>Iteratif<small>DP Bottom-Up · O(n·W)</small></span></label>
+     <label><input type="radio" name="o-algo" value="recursive"><span>Rekursif<small>Brute Force · O(2ⁿ)</small></span></label>
+     <label><input type="radio" name="o-algo" value="both" checked><span>Iteratif &amp; Rekursif<small>bandingkan keduanya</small></span></label>
+    </div>
+    <div class="row" style="margin-top:10px"><div style="flex:0 1 260px"><label for="o-n">Input size (n) = jumlah produk kandidat</label><input type="number" id="o-n" value="20" min="1" max="5000"></div><div><p class="note" id="o-nwarn" style="margin:0 0 12px"></p></div></div>
+    <h2>2. Parameter etalase</h2>
+    <div class="row">
+     <div><label for="o-cap">Kapasitas gudang (unit)</label><input type="number" id="o-cap" value="100" min="1"></div>
+     <div><label for="o-margin">Profit margin (%)</label><input type="number" id="o-margin" value="25" min="1" max="100" step="0.5"></div>
+     <div><label for="o-cat">Kategori kandidat</label><select id="o-cat"></select></div>
+    </div>
+    <p class="note">Kandidat = n produk dengan estimasi profit tertinggi. Semua algoritma yang dipilih menerima n produk yang sama persis.</p>
+    <button class="cy" id="b-run" style="width:100%">▶ Jalankan</button>
+   </div>
+   <div id="o-res"></div>
+  </div>
+  <aside class="cart" id="cart"></aside>
+ </div>
+</section>
+<section class="view" id="v-comparison">
+ <h1>Perbandingan algoritma</h1><p class="lead">Iteratif (DP Bottom-Up) vs Rekursif (Brute Force) pada input identik.</p>
+ <div class="tbl"><table><thead><tr><th>Parameter</th><th>Iteratif</th><th>Rekursif</th></tr></thead><tbody>
+  <tr><td>Metode</td><td>Bottom-Up DP</td><td>Brute Force</td></tr><tr><td>Waktu</td><td>O(n·W)</td><td>O(2ⁿ)</td></tr><tr><td>Ruang</td><td>O(n·W)</td><td>O(n)</td></tr><tr><td>Memoization</td><td>Ya (tabel)</td><td>Tidak</td></tr><tr><td>Hasil</td><td>Optimal eksak</td><td>Optimal eksak</td></tr></tbody></table></div>
+ <h2>Perbandingan empiris</h2>
+ <button class="cy" id="b-cmp">⇄ Jalankan Iteratif &amp; Rekursif</button>
+ <div id="cmp-res" class="note">Belum ada hasil perbandingan kedua algoritma.</div>
+ <h2>Validasi otomatis</h2>
+ <p class="note">Instance acak diselesaikan kedua algoritma dan dicocokkan dengan oracle itertools (Python).</p>
+ <div class="row"><div style="flex:0 0 160px"><label for="v-n">Jumlah kasus</label><input type="number" id="v-n" value="200" min="20" max="1000"></div><div style="flex:0 0 auto"><button id="b-val">Jalankan validasi</button></div></div>
+ <div id="val-res"></div>
+</section>
+<section class="view" id="v-benchmark">
+ <h1>Uji running time · Benchmarking</h1><p class="lead">Pilih algoritma dan input size, lalu ukur running time nyata dengan time.perf_counter(), repetisi, rata-rata, dan timeout.</p>
+ <div class="card">
+ <h2 style="margin-top:0">1. Pilih algoritma</h2>
+ <div class="seg" role="radiogroup" aria-label="Algoritma benchmark">
+  <label><input type="radio" name="bm-algo" value="both" checked> Iteratif &amp; Rekursif</label>
+  <label><input type="radio" name="bm-algo" value="iterative"> Iteratif</label>
+  <label><input type="radio" name="bm-algo" value="recursive"> Rekursif</label>
+ </div>
+ <h2>2. Tentukan input size (n)</h2>
+ <p class="note" style="margin-top:0">Ukuran standar: <span id="bm-sizes"></span></p>
+ <div class="row"><div><label for="bm-custom">Ukuran sendiri (pisahkan dengan koma)</label><input id="bm-custom" placeholder="mis. 5, 15, 25, 2000"></div></div>
+ <p class="note" id="bm-list"></p>
+ <h2>3. Pengaturan pengujian</h2>
+ <div class="row">
+  <div><label for="bm-cap">Kapasitas W</label><input type="number" id="bm-cap" value="100" min="1"></div>
+  <div><label for="bm-reps">Repetisi</label><input type="number" id="bm-reps" value="3" min="1" max="10"></div>
+  <div><label for="bm-to">Timeout rekursif (detik)</label><input type="number" id="bm-to" value="3" min="0.5" step="0.5"></div>
+  <div><label for="bm-max">Batas n rekursif</label><input type="number" id="bm-max" value="26" min="1" max="30"></div>
+  <div><label for="bm-cells">Batas sel DP</label><input type="number" id="bm-cells" value="12000000" step="1000000"></div>
+ </div>
+ <div class="row" style="margin-top:12px"><div style="flex:0 0 auto"><button class="cy" id="b-bench">Jalankan benchmark</button></div><div><div class="prog"><i id="bm-prog"></i></div><span class="note" id="bm-msg">Pyodide (WebAssembly) lebih lambat dari Python lokal; angka berbeda dengan versi Streamlit.</span></div></div></div>
+ <div id="bm-out"></div>
+</section>
+
+</main>
+
+<script type="text/plain" id="py-knapsack">"""
+Implementasi 0/1 Knapsack untuk StockWise.
+
+Dua algoritma menyelesaikan PERMASALAHAN YANG SAMA:
+
+    Diberikan n produk, produk ke-i memiliki berat display w_i (bilangan bulat > 0)
+    dan estimasi keuntungan v_i (bilangan bulat, dalam sen), serta kapasitas
+    gudang display W. Pilih subset produk (tiap produk maksimal 1 kali) sehingga
+    total berat <= W dan total estimasi keuntungan maksimum.
+
+A. ITERATIF  : Dynamic Programming Bottom-Up  -> Waktu O(n.W), Ruang O(n.W)
+B. REKURSIF  : Brute Force tanpa memoization -> Waktu O(2^n),  Ruang O(n)
+
+Nilai keuntungan disimpan dalam satuan sen (integer) agar perbandingan hasil
+kedua algoritma eksak (tidak terpengaruh pembulatan floating point).
+"""
+from __future__ import annotations
+
+import sys
+import time
+from array import array
+from dataclasses import dataclass, field
+from typing import Optional, Sequence
+
+
+class AlgorithmTimeout(Exception):
+    """Dilempar ketika algoritma melewati batas waktu (deadline)."""
+
+    def __init__(self, operations: int, elapsed: float):
+        super().__init__(f"Timeout setelah {elapsed:.3f}s ({operations:,} operasi)")
+        self.operations = operations
+        self.elapsed = elapsed
+
+
+@dataclass
+class KnapsackResult:
+    algorithm: str
+    max_value: int                 # total estimasi keuntungan (sen)
+    selected: list[int]            # indeks item terpilih (urut naik, unik)
+    total_weight: int
+    capacity: int
+    n_items: int
+    operations: int                # iteratif: sel DP yang diproses; rekursif: jumlah pemanggilan fungsi
+    elapsed: float                 # detik, diukur dengan time.perf_counter()
+    dp_table: Optional[list[list[int]]] = field(default=None, repr=False)
+
+    @property
+    def remaining_capacity(self) -> int:
+        return self.capacity - self.total_weight
+
+    @property
+    def utilization(self) -> float:
+        return 0.0 if self.capacity == 0 else self.total_weight / self.capacity
+
+
+def validate_inputs(weights: Sequence[int], values: Sequence[int], capacity: int) -> None:
+    if len(weights) != len(values):
+        raise ValueError("Panjang weights dan values harus sama.")
+    if not isinstance(capacity, int) or isinstance(capacity, bool) or capacity < 0:
+        raise ValueError("Kapasitas harus bilangan bulat >= 0.")
+    for i, (w, v) in enumerate(zip(weights, values)):
+        if not isinstance(w, int) or isinstance(w, bool) or w <= 0:
+            raise ValueError(f"Berat item ke-{i} harus bilangan bulat > 0 (diterima: {w!r}).")
+        if not isinstance(v, int) or isinstance(v, bool) or v < 0:
+            raise ValueError(f"Nilai item ke-{i} harus bilangan bulat >= 0 (diterima: {v!r}).")
+
+
+# ---------------------------------------------------------------------------
+# A. ITERATIF — Dynamic Programming Bottom-Up
+# ---------------------------------------------------------------------------
+def knapsack_dp(
+    weights: Sequence[int],
+    values: Sequence[int],
+    capacity: int,
+    deadline: Optional[float] = None,
+    keep_table: bool = False,
+) -> KnapsackResult:
+    """
+    dp[i][w] = keuntungan maksimum memakai i item pertama dengan kapasitas w.
+
+        dp[0][w] = 0
+        dp[i][w] = dp[i-1][w]                                   jika w_i > w
+                 = max(dp[i-1][w], dp[i-1][w - w_i] + v_i)      jika w_i <= w
+
+    Seluruh tabel (n+1) x (W+1) disimpan -> ruang O(n.W), lalu dipakai untuk
+    backtracking guna menemukan produk yang dipilih.
+    """
+    validate_inputs(weights, values, capacity)
+    weights = list(weights)
+    values = list(values)
+    n, W = len(weights), capacity
+
+    start = time.perf_counter()
+    dp: list[array] = [array("q", [0]) * (W + 1)]
+    operations = 0
+    for i in range(1, n + 1):
+        wi, vi = weights[i - 1], values[i - 1]
+        prev = dp[i - 1]
+        row = array("q", prev)                 # kasus "item i tidak diambil" untuk semua w
+        for w in range(wi, W + 1):             # kasus "item i diambil" hanya bila muat
+            cand = prev[w - wi] + vi
+            if cand > row[w]:
+                row[w] = cand
+        dp.append(row)
+        operations += W + 1                    # (W+1) sel tabel diisi pada baris ini
+        if deadline is not None and (i & 63) == 0 and time.perf_counter() > deadline:
+            raise AlgorithmTimeout(operations, time.perf_counter() - start)
+
+    # Backtracking dari dp[n][W]
+    selected: list[int] = []
+    w = W
+    for i in range(n, 0, -1):
+        if dp[i][w] != dp[i - 1][w]:
+            selected.append(i - 1)
+            w -= weights[i - 1]
+    selected.reverse()
+    elapsed = time.perf_counter() - start
+
+    return KnapsackResult(
+        algorithm="Iteratif (DP Bottom-Up)",
+        max_value=int(dp[n][W]),
+        selected=selected,
+        total_weight=sum(weights[i] for i in selected),
+        capacity=W,
+        n_items=n,
+        operations=operations,
+        elapsed=elapsed,
+        dp_table=[list(r) for r in dp] if keep_table else None,
+    )
+
+
+# ---------------------------------------------------------------------------
+# B. REKURSIF — Brute Force tanpa memoization
+# ---------------------------------------------------------------------------
+def knapsack_recursive(
+    weights: Sequence[int],
+    values: Sequence[int],
+    capacity: int,
+    deadline: Optional[float] = None,
+) -> KnapsackResult:
+    """
+    K(i, w) = 0                                             jika i == n
+            = K(i+1, w)                                     jika w_i > w
+            = max(K(i+1, w), v_i + K(i+1, w - w_i))         selainnya
+
+    Setiap item menghasilkan dua cabang (ambil / tidak ambil) dan TIDAK ADA
+    memoization, sehingga jumlah pemanggilan hingga 2^(n+1) - 1 -> O(2^n).
+    Kedalaman rekursi maksimal n+1 -> ruang O(n). Himpunan item terpilih
+    dikembalikan sebagai bitmask integer (n bit).
+    """
+    validate_inputs(weights, values, capacity)
+    weights = list(weights)
+    values = list(values)
+    n = len(weights)
+    calls = 0
+    start = time.perf_counter()
+
+    def solve(i: int, w: int) -> tuple[int, int]:
+        nonlocal calls
+        calls += 1
+        if deadline is not None and (calls & 0x3FF) == 0 and time.perf_counter() > deadline:
+            raise AlgorithmTimeout(calls, time.perf_counter() - start)
+        if i == n:
+            return 0, 0
+        skip_value, skip_mask = solve(i + 1, w)               # cabang: tidak ambil item i
+        if weights[i] <= w:
+            take_value, take_mask = solve(i + 1, w - weights[i])  # cabang: ambil item i
+            take_value += values[i]
+            if take_value > skip_value:
+                return take_value, take_mask | (1 << i)
+        return skip_value, skip_mask
+
+    old_limit = sys.getrecursionlimit()
+    if n + 100 > old_limit:
+        sys.setrecursionlimit(n + 100)
+    try:
+        best_value, best_mask = solve(0, capacity)
+    finally:
+        sys.setrecursionlimit(old_limit)
+    elapsed = time.perf_counter() - start
+
+    selected = [i for i in range(n) if (best_mask >> i) & 1]
+    return KnapsackResult(
+        algorithm="Rekursif (Brute Force)",
+        max_value=int(best_value),
+        selected=selected,
+        total_weight=sum(weights[i] for i in selected),
+        capacity=capacity,
+        n_items=n,
+        operations=calls,
+        elapsed=elapsed,
+    )
+
+
+ALGORITHMS = {
+    "iterative": knapsack_dp,
+    "recursive": knapsack_recursive,
+}
+
+
+def verify_result(result: KnapsackResult, weights: Sequence[int], values: Sequence[int]) -> list[str]:
+    """Kembalikan daftar pelanggaran (kosong = valid)."""
+    problems = []
+    sel = result.selected
+    if len(sel) != len(set(sel)):
+        problems.append("Ada produk yang dipilih lebih dari sekali.")
+    if any(i < 0 or i >= len(weights) for i in sel):
+        problems.append("Indeks produk di luar jangkauan.")
+        return problems
+    tw = sum(weights[i] for i in sel)
+    tv = sum(values[i] for i in sel)
+    if tw > result.capacity:
+        problems.append(f"Kapasitas terlampaui ({tw} > {result.capacity}).")
+    if tw != result.total_weight:
+        problems.append("Total berat tidak konsisten.")
+    if tv != result.max_value:
+        problems.append("Total keuntungan tidak sesuai dengan produk terpilih.")
+    return problems
+</script>
+<script type="text/plain" id="py-glue">import json, time, hashlib, random, itertools
+
+
+def _fp(w, v, W):
+    return hashlib.sha256(json.dumps([w, v, W]).encode()).hexdigest()[:16]
+
+
+def _weight(asin, price, method, uniform):
+    if method == "uniform":
+        return int(uniform)
+    if method == "price_tier":
+        for lim, wt in ((25, 1), (100, 2), (500, 4), (1500, 6)):
+            if price <= lim:
+                return wt
+        return 8
+    return int(hashlib.md5(str(asin).encode()).hexdigest(), 16) % 10 + 1
+
+
+def prep(payload):
+    p = json.loads(payload)
+    ov = p.get("overrides", {})
+    weights = [max(1, int(ov[a])) if a in ov else _weight(a, pr, p["method"], p["uniform"])
+               for a, pr in zip(p["asins"], p["prices"])]
+    cents = [int(round(pr * 100 * p["margin"] / 100.0)) for pr in p["prices"]]
+    return json.dumps({"weights": weights, "cents": cents})
+
+
+def _res(r):
+    return {"algorithm": r.algorithm, "max_value": r.max_value, "selected": r.selected,
+            "total_weight": r.total_weight, "capacity": r.capacity, "n": r.n_items,
+            "operations": r.operations, "elapsed": r.elapsed}
+
+
+def run(payload):
+    p = json.loads(payload)
+    w, v, W = p["weights"], p["values"], int(p["W"])
+    out = {"fingerprint": _fp(w, v, W), "iterative": None, "recursive": None, "error": None, "violations": {}}
+    if p["mode"] in ("iterative", "both"):
+        r = knapsack_dp(list(w), list(v), W)
+        out["iterative"] = _res(r); out["violations"]["iterative"] = verify_result(r, w, v)
+    if p["mode"] in ("recursive", "both"):
+        try:
+            r = knapsack_recursive(list(w), list(v), W, deadline=time.perf_counter() + float(p.get("timeout", 20)))
+            out["recursive"] = _res(r); out["violations"]["recursive"] = verify_result(r, w, v)
+        except AlgorithmTimeout as e:
+            out["error"] = str(e)
+    out["same_input"] = _fp(w, v, W) == out["fingerprint"]
+    return json.dumps(out)
+
+
+def _oracle(w, v, W):
+    best = 0
+    for r in range(len(w) + 1):
+        for c in itertools.combinations(range(len(w)), r):
+            if sum(w[i] for i in c) <= W:
+                best = max(best, sum(v[i] for i in c))
+    return best
+
+
+def validate(cases):
+    rng = random.Random(7)
+    agg = {"profit_sama": 0, "kapasitas_aman": 0, "produk_unik": 0, "hasil_konsisten": 0, "input_identik": 0}
+    for _ in range(int(cases)):
+        n, W = rng.randint(0, 11), rng.randint(0, 40)
+        w = [rng.randint(1, 15) for _ in range(n)]
+        v = [rng.randint(0, 5000) for _ in range(n)]
+        fp = _fp(w, v, W)
+        a, b = knapsack_dp(list(w), list(v), W), knapsack_recursive(list(w), list(v), W)
+        agg["profit_sama"] += a.max_value == b.max_value == _oracle(w, v, W)
+        agg["kapasitas_aman"] += a.total_weight <= W and b.total_weight <= W
+        agg["produk_unik"] += len(set(a.selected)) == len(a.selected) and len(set(b.selected)) == len(b.selected)
+        agg["hasil_konsisten"] += not verify_result(a, w, v) and not verify_result(b, w, v)
+        agg["input_identik"] += _fp(w, v, W) == fp
+    return json.dumps({"total": int(cases), **{k: int(x) for k, x in agg.items()}})
+
+
+def make_instance(payload):
+    p = json.loads(payload)
+    rng = random.Random(int(p["seed"]) + int(p["n"]))
+    pw, pv, n = p["pool_w"], p["pool_v"], int(p["n"])
+    idx = [rng.randrange(len(pw)) for _ in range(n)]
+    global _INST
+    _INST = ([pw[i] for i in idx], [pv[i] for i in idx], int(p["W"]))
+    return _fp(*_INST)
+
+
+def bench(algo, reps, timeout):
+    w, v, W = _INST
+    fn = knapsack_dp if algo == "iterative" else knapsack_recursive
+    times, ops, best = [], None, None
+    for _ in range(int(reps)):
+        t0 = time.perf_counter()
+        try:
+            r = fn(w, v, W, deadline=t0 + float(timeout))
+        except AlgorithmTimeout as e:
+            return json.dumps({"status": "TIMEOUT", "times": times, "operations": e.operations, "max_value": None,
+                               "note": f"Dihentikan setelah {e.elapsed:.2f}s"})
+        times.append(time.perf_counter() - t0)
+        ops, best = r.operations, r.max_value
+    return json.dumps({"status": "COMPLETED", "times": times, "operations": ops, "max_value": best, "note": "",
+                       "hash": _fp(w, v, W)})
+
+
+</script>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = c => '$' + (c/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const usd = x => x==null||isNaN(x) ? '–' : '$' + Number(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const ftime = s => s==null ? '–' : s < 1e-3 ? (s*1e6).toFixed(1)+' µs' : s < 1 ? (s*1e3).toFixed(2)+' ms' : s.toFixed(3)+' s';
+const tick = () => new Promise(r => setTimeout(r, 30));
+const NAVY='#0B1F3A', NAVY3='#1E4B7A', CYAN='#00B4D8';
+const dark = () => document.documentElement.dataset.theme==='dark' || (document.documentElement.dataset.theme!=='light' && matchMedia('(prefers-color-scheme: dark)').matches);
+const lay = (title, extra={}) => ({title:{text:title,font:{size:15}}, margin:{l:50,r:14,t:46,b:44}, paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)',
+  font:{family:'Inter, sans-serif', color: dark() ? '#E6F0FA' : NAVY}, legend:{orientation:'h', y:-0.22}, colorway:[CYAN,NAVY3,'#48CAE4','#0077B6'], ...extra});
+const plot = (id, data, layout) => Plotly.react(id, data, layout, {responsive:true, displaylogo:false});
+
+// ---------- ICONS (gambar produk diganti ikon kategori; gambar luar diblokir di Artifact) ----------
+const IC = {
+  plug:'<path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/>',
+  head:'<path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/>',
+  pot:'<path d="M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM2 10h2M20 10h2M9 6c0-2 2-2 2-4M14 6c0-2 2-2 2-4"/>',
+  box:'<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>',
+  spark:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 3v4M17 5h4"/>',
+  puzzle:'<path d="M4 8h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4H4v-4a2 2 0 1 0 0-4z"/>',
+  dumb:'<path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12"/>',
+  pen:'<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/>',
+  laptop:'<rect x="4" y="5" width="16" height="11" rx="1"/><path d="M2 19h20"/>',
+  house:'<path d="M3 11l9-7 9 7v9H3zM9 20v-6h6v6"/>',
+  paw:'<circle cx="6" cy="10" r="2"/><circle cx="10" cy="6" r="2"/><circle cx="14" cy="6" r="2"/><circle cx="18" cy="10" r="2"/><path d="M8 17c0-3 2-5 4-5s4 2 4 5-2 3-4 3-4 0-4-3z"/>',
+  cross:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+  bag:'<path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/>',
+  shirt:'<path d="M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3a4 4 0 0 1-8 0z"/>',
+  pad:'<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 13h.01"/>',
+  wrench:'<path d="M14 6a4 4 0 0 0 5 5l-9 9a2 2 0 0 1-3-3l9-9a4 4 0 0 0-2-2z"/>',
+  gift:'<rect x="3" y="8" width="18" height="5"/><path d="M5 13v8h14v-8M12 8v13M12 8C10 4 7 4 7 6s3 2 5 2c2 0 5 0 5-2s-3-2-5 2"/>',
+};
+const RULES=[["video game|console|playstation|xbox|nintendo|wii|games & acc|legacy", "pad"], ["clothing|shoe|watch|uniform|accessories$|umbrella|maternity", "shirt"], ["industrial|commercial|fastener|abrasive|hydraulic|welding|measur|electrical|building|plumbing|pump|filtration|janitorial|lab &|dental|packaging|fixture|manufactur|vehicle|oils|rv parts|security|safety|door|material", "wrench"], ["party|gift|seasonal|scrapbook|needlework|wall art", "gift"], ["luggage|travel|suitcase|backpack|bag", "bag"], ["electron|cable|charger|plug|power|battery", "plug"], ["headphone|earbud|audio|speaker|music|instrument", "head"], ["kitchen|dining|cook|bakeware|coffee", "pot"], ["storage|organiz|furniture|bedding|bath|decor", "box"], ["beauty|personal|makeup|skin|hair|fragrance|jewel", "spark"], ["toy|game|puzzle|doll|baby|kid|girl|boy", "puzzle"], ["sport|fitness|outdoor|exercise|cycling|golf|fishing|camping", "dumb"], ["office|school|station|craft|sewing|paint|beading|knitting|printmaking|fabric", "pen"], ["computer|tablet|laptop|camera|phone|video|television|wearable|gps", "laptop"], ["smart home|home|garden|lawn|light|tool|hardware|appliance|heating|cooling|automotive|car|motorcycle", "house"], ["pet|dog|cat|fish|bird|reptile", "paw"], ["health|household|medical|vitamin|wellness|care", "cross"]].map(([p,k])=>[new RegExp(p,'i'),k]);
+const PAL=[['#E0F7FC','#0077B6'],['#E8EEF8','#1E4B7A'],['#E6FAF3','#0E8A5F'],['#FFF4E5','#B45309'],['#F3ECFF','#6941C6'],['#FDECEF','#B42318']];
+const hashS = s => { let h=0; for (const c of String(s)) h=(h*31+c.charCodeAt(0))|0; return Math.abs(h); };
+function look(cat){ const k=(RULES.find(([re])=>re.test(cat||''))||[0,'bag'])[1]; const [bg,fg]=PAL[hashS(cat)%PAL.length]; return {svg:`<svg viewBox="0 0 24 24" fill="none" stroke="${fg}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`, bg, fg}; }
+const stars = s => isNaN(s)||!s ? 'Belum ada rating' : `<b>★</b> ${Number(s).toFixed(1)}`;
+const SI = {box:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/></svg>',
+  tag:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12V3h9l9 9-9 9zM7.5 7.5h.01"/></svg>',
+  shelf:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h18M3 12h18M3 20h18M5 4v16M19 4v16"/></svg>',
+  cart:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9h18l-1.5 11h-15zM8 9V6a4 4 0 0 1 8 0v3"/></svg>',
+  coin:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M15 9h-4a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4H9M12 6v2M12 16v2"/></svg>',
+  gauge:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/></svg>'};
+
+const VIEWS = [['dashboard','Beranda · Dashboard Overview'],['products','Katalog · Product Management'],['optimization','Optimasi Etalase'],['comparison','Algorithm Comparison'],['benchmark','Uji Running Time · Benchmarking']];
+$('nav').innerHTML = VIEWS.map(([k,t]) => `<a href="#${k}" data-k="${k}">${t}</a>`).join('');
+function route(){
+  const k = location.hash.slice(1) || 'dashboard';
+  const v = VIEWS.some(x=>x[0]===k) ? k : 'dashboard';
+  document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-'+v));
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.k === v));
+  if (ready) ({dashboard:renderDash, products:renderProducts, optimization:renderCart})[v]?.();
+  setTimeout(()=>document.querySelectorAll('#v-'+v+' .js-plotly-plot').forEach(p=>Plotly.Plots.resize(p)),30);
+}
+addEventListener('hashchange', route);
+const go = k => { if (location.hash==='#'+k) route(); else location.hash=k; scrollTo(0,0); };
+
+// ---------- CSV ----------
+function parseCSV(text){
+  const rows=[]; let row=[], f='', q=false;
+  for (let i=0;i<text.length;i++){
+    const c=text[i];
+    if (q){ if(c==='"'){ if(text[i+1]==='"'){f+='"';i++;} else q=false; } else f+=c; }
+    else if (c==='"') q=true;
+    else if (c===','){ row.push(f); f=''; }
+    else if (c==='\n'){ row.push(f); rows.push(row); row=[]; f=''; }
+    else if (c!=='\r') f+=c;
+  }
+  if (f!=='' || row.length){ row.push(f); rows.push(row); }
+  const h = rows.shift() || [];
+  return {header:h, rows: rows.filter(r=>r.length>1)};
+}
+const pick = (h, opts) => opts.map(o=>h.indexOf(o)).find(i=>i>=0) ?? -1;
+const num = s => (s==null || s==='') ? NaN : parseFloat(String(s).replace(/[^0-9.\-]/g,''));
+function normalize(csv, cats){
+  const h=csv.header, I = {
+    asin:pick(h,['asin','product_id','id']), title:pick(h,['title','product_name','name']),
+    price:pick(h,['price','discounted_price','final_price','actual_price']), list:pick(h,['listPrice','list_price']), stars:pick(h,['stars','rating']),
+    reviews:pick(h,['reviews','rating_count','no_of_ratings']), cid:pick(h,['category_id']), cat:pick(h,['category_name','category','main_category']),
+    best:pick(h,['isBestSeller','is_best_seller']), bought:pick(h,['boughtInLastMonth']) };
+  if (I.price<0) throw new Error('Kolom harga (price) tidak ditemukan.');
+  const cmap = {}; if (cats){ const a=cats.header.indexOf('id'), b=cats.header.indexOf('category_name'); cats.rows.forEach(r=>cmap[r[a]]=r[b]); }
+  return csv.rows.map((r,i)=>({
+    asin: I.asin>=0 ? r[I.asin] : 'ROW'+i, title: I.title>=0 && r[I.title]!=='' ? r[I.title] : null,
+    price: num(r[I.price]), list: I.list>=0 && num(r[I.list])>0 ? num(r[I.list]) : NaN, stars: I.stars>=0 ? num(r[I.stars]) : NaN, reviews: I.reviews>=0 ? num(r[I.reviews]) : NaN,
+    best: I.best>=0 && /^(true|1)$/i.test(r[I.best]), bought: I.bought>=0 ? num(r[I.bought]) : NaN,
+    category: I.cat>=0 ? (r[I.cat]||null) : I.cid>=0 ? (r[I.cid]==='' ? null : (cmap[r[I.cid]] || 'Category '+r[I.cid])) : 'Uncategorized'
+  }));
+}
+
+// ---------- STATE ----------
+const S = {raw:[], clean:[], log:{}, src:'', w:[], v:[], overrides:{}, last:null, cmp:null, bench:null, page:0};
+let py, ready=false;
+const F = name => py.globals.get(name);
+async function prep(){
+  const p = {asins:S.clean.map(r=>r.asin), prices:S.clean.map(r=>r.price), method:$('w-method').value,
+             uniform:+$('w-uni').value||3, margin:+$('margin').value||25, overrides:S.overrides};
+  const r = JSON.parse(F('prep')(JSON.stringify(p)));
+  S.w = r.weights; S.v = r.cents;
+}
+function applyClean(){
+  let d = S.raw.slice(); const log={awal:d.length};
+  if ($('c-dup').checked){ const seen=new Set(); const b=d.length; d=d.filter(r=>!seen.has(r.asin)&&seen.add(r.asin)); log.duplikat_dihapus=b-d.length; }
+  if ($('c-price').checked){ const b=d.length; d=d.filter(r=>r.price>0); log.harga_tidak_valid_dihapus=b-d.length; }
+  if ($('c-fill').checked) d=d.map(r=>({...r, title:r.title??'(tanpa judul)', category:r.category??'Uncategorized', stars:isNaN(r.stars)?0:r.stars, reviews:isNaN(r.reviews)?0:r.reviews}));
+  else d=d.map(r=>({...r}));
+  log.akhir=d.length; S.clean=d; S.log=log;
+}
+async function setData(raw, src){ S.raw=raw; S.src=src; S.overrides={}; S.last=null; S.cmp=null; S.page=0; applyClean(); await prep(); fillCats(); renderAll(); }
+function fillCats(){
+  const cats=[...new Set(S.clean.map(r=>r.category))].sort();
+  const o='<option value="">Semua kategori</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join('');
+  $('s-cat').innerHTML=o; $('o-cat').innerHTML=o;
+}
+const rows = () => S.clean.map((r,i)=>({...r, i, w:S.w[i], v:S.v[i]}));
+const inShelf = () => new Set(S.last ? S.last.res.selected.map(j=>S.last.items[j].asin) : []);
+
+// ---------- PRODUCT CARD ----------
+function card(r, shelf, edit=true){
+  const L=look(r.category), disc = r.list>r.price ? Math.round((1-r.price/r.list)*100) : 0;
+  return `<article class="pc ${shelf.has(r.asin)?'sel':''}">
+    <div class="img" style="background:${L.bg}">${L.svg}${r.best?'<span class="badge b-warn tag">Best Seller</span>':''}${shelf.has(r.asin)?'<span class="badge b-cy in">Di etalase</span>':''}</div>
+    <div class="body"><span class="note" style="margin:0">${esc(r.category)}</span>
+     <div class="t" title="${esc(r.title)}">${esc(r.title)}</div>
+     <div><span class="p">${usd(r.price)}</span>${disc?`<span class="lp">${usd(r.list)}</span><span class="disc">-${disc}%</span>`:''}</div>
+     <div class="r">${stars(r.stars)} · ${isNaN(r.reviews)?0:Number(r.reviews).toLocaleString()} ulasan${r.bought>0?` · ${Number(r.bought).toLocaleString()}+ terjual/bln`:''}</div>
+     <div class="ft"><span>Profit <span class="prof">${money(r.v)}</span></span>
+      ${edit?`<label style="display:flex;gap:4px;align-items:center;margin:0">Berat <input type="number" min="1" value="${r.w}" data-asin="${esc(r.asin)}" aria-label="Berat display ${esc(r.title)}"></label>`:`<span>Berat <b>${r.w}</b></span>`}</div></div></article>`;
+}
+
+// ---------- BERANDA ----------
+function stat(icon,label,val,hint){ return `<div class="stat"><div class="ic">${SI[icon]}</div><div><b>${esc(label)}</b><div class="v">${esc(val)}</div><small>${esc(hint)}</small></div></div>`; }
+function renderDash(){
+  const R=rows(), cap=+$('o-cap').value, L=S.last?.res, shelf=inShelf();
+  $('dash-kpi').innerHTML = [
+    stat('box','Total Products', R.length.toLocaleString(), 'setelah data cleaning'),
+    stat('tag','Total Categories', new Set(R.map(r=>r.category)).size, 'kategori unik'),
+    stat('shelf','Warehouse Capacity', cap+' unit', 'kapasitas gudang display'),
+    stat('cart','Selected Products', L? L.selected.length : '–', L? `dipajang dari ${L.n} kandidat` : 'etalase masih kosong'),
+    stat('coin','Maximum Estimated Profit', L? money(L.max_value) : '–', `harga × margin ${$('margin').value}%`),
+    stat('gauge','Capacity Utilization', L? (L.total_weight/L.capacity*100).toFixed(1)+'%' : '–', L? `${L.total_weight}/${L.capacity} unit terpakai`:'jalankan optimasi'),
+  ].join('');
+  $('dash-src').textContent = 'Sumber data: '+S.src+'. Estimated Profit = harga × margin (asumsi, bukan keuntungan aktual).';
+  // banner shelf
+  const sel = L ? L.selected.map(j=>S.last.items[j]) : [];
+  const fill = L ? Math.round(L.total_weight/L.capacity*8) : 0;
+  $('ban-shelf').innerHTML = [...Array(8)].map((_,k)=>{ const it=sel[k % Math.max(sel.length,1)]; return k<fill && it ? `<span class="f" style="background:${look(it.category).bg}">${look(it.category).svg}</span>` : `<span>${IC.bag?`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">${IC.bag}</svg>`:''}</span>`; }).join('');
+  $('ban-txt').textContent = L ? `Etalase terisi ${L.selected.length} produk, ${L.total_weight}/${L.capacity} unit, estimasi profit ${money(L.max_value)}. Ubah kapasitas atau margin lalu optimasi ulang.` : 'Gudang display punya ruang terbatas. StockWise memilih produk yang dipajang agar estimasi profit maksimum tanpa melebihi kapasitas, memakai 0/1 Knapsack.';
+  const by={}; R.forEach(r=>by[r.category]=(by[r.category]||0)+1);
+  $('dash-cats').innerHTML = Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,n])=>{const L2=look(c);return `<button class="cat" data-cat="${esc(c)}"><div class="th" style="background:${L2.bg}">${L2.svg}</div>${esc(c)}<small>${n} produk</small></button>`;}).join('');
+  $('dash-top').innerHTML = R.slice().sort((a,b)=>b.v-a.v).slice(0,12).map(r=>card(r,shelf,false)).join('');
+  const pr={}; R.forEach(r=>pr[r.category]=(pr[r.category]||0)+r.v/100);
+  const e=Object.entries(pr).sort((a,b)=>b[1]-a[1]).slice(0,15).reverse();
+  plot('ch-cat',[{type:'bar',orientation:'h',x:e.map(x=>x[1]),y:e.map(x=>x[0]),marker:{color:CYAN}}], lay('15 kategori dengan total estimasi profit tertinggi (USD)',{margin:{l:210,r:10,t:46,b:40}}));
+  const ps=R.map(r=>r.price).sort((a,b)=>a-b), p95=ps[Math.floor(ps.length*0.95)]||1;
+  plot('ch-price',[{type:'histogram',x:ps.filter(p=>p<=p95),nbinsx:40,marker:{color:NAVY3}}], lay(`Distribusi harga (USD, 95% produk ≤ $${p95.toFixed(0)})`));
+}
+$('dash-cats').addEventListener('click', e=>{ const b=e.target.closest('[data-cat]'); if(!b) return; $('s-cat').value=b.dataset.cat; S.page=0; go('products'); });
+$('ban-go').addEventListener('click', ()=>go('optimization'));
+$('g-cart').addEventListener('click', ()=>go('optimization'));
+$('gsearch').addEventListener('submit', e=>{ e.preventDefault(); S.page=0; $('s-cat').value=''; go('products'); renderGrid(); });
+
+// ---------- KATALOG ----------
+function renderQuality(){
+  const R=S.raw, seen=new Set(); let dup=0; R.forEach(r=>{ if(seen.has(r.asin)) dup++; seen.add(r.asin); });
+  const miss={title:R.filter(r=>r.title==null).length, price:R.filter(r=>isNaN(r.price)).length, stars:R.filter(r=>isNaN(r.stars)).length, reviews:R.filter(r=>isNaN(r.reviews)).length, category:R.filter(r=>r.category==null).length};
+  const inv=R.filter(r=>!(r.price>0)).length;
+  $('q-kpi').innerHTML=[stat('box','Baris mentah',R.length.toLocaleString(),'sebelum cleaning'),stat('tag','Duplikat ASIN',dup,'baris berulang'),stat('coin','Harga tidak valid',inv,'kosong atau ≤ 0'),stat('gauge','Total missing',Object.values(miss).reduce((a,b)=>a+b,0),'sel kosong')].join('');
+  const k=Object.keys(miss);
+  plot('ch-miss',[{type:'bar',x:k,y:k.map(x=>miss[x]),marker:{color:CYAN},text:k.map(x=>(miss[x]/Math.max(R.length,1)*100).toFixed(1)+'%'),textposition:'auto'}], lay('Missing value per kolom'));
+  $('clean-log').textContent = Object.entries(S.log).map(([a,b])=>a.replaceAll('_',' ')+': '+b).join(' • ');
+  $('src-note').textContent = '· '+S.src;
+}
+const PER=24;
+function renderGrid(){
+  const q=$('g-q').value.toLowerCase().trim(), c=$('s-cat').value, s=$('s-sort').value, mn=parseFloat($('s-min').value), mx=parseFloat($('s-max').value), best=$('s-best').checked;
+  let R=rows().filter(r=>(!q || (r.title||'').toLowerCase().includes(q) || r.asin.toLowerCase().includes(q) || (r.category||'').toLowerCase().includes(q)) && (!c || r.category===c) && (isNaN(mn)||r.price>=mn) && (isNaN(mx)||r.price<=mx) && (!best||r.best));
+  const sorter={asc:(a,b)=>a.price-b.price, desc:(a,b)=>b.price-a.price, profit:(a,b)=>b.v-a.v, rating:(a,b)=>(b.stars||0)-(a.stars||0)}[s]; if (sorter) R.sort(sorter);
+  const pages=Math.max(1,Math.ceil(R.length/PER)); S.page=Math.min(S.page,pages-1);
+  $('s-count').textContent = `${R.length.toLocaleString()} produk${q?` untuk "${$('g-q').value}"`:''}${c?` di ${c}`:''}. Ubah berat display langsung di kartu.`;
+  $('p-grid').innerHTML = R.length ? R.slice(S.page*PER,(S.page+1)*PER).map(r=>card(r,inShelf())).join('') : '<div class="empty">Produk tidak ditemukan. Coba kata kunci atau filter lain.</div>';
+  $('pager').innerHTML = pages>1 ? `<button class="ghost" data-pg="-1" ${S.page?'':'disabled'}>‹ Sebelumnya</button><span class="note">Halaman ${S.page+1} dari ${pages}</span><button class="ghost" data-pg="1" ${S.page<pages-1?'':'disabled'}>Berikutnya ›</button>` : '';
+}
+function renderProducts(){ renderQuality(); renderGrid(); }
+$('pager').addEventListener('click', e=>{ const b=e.target.closest('[data-pg]'); if(!b) return; S.page+= +b.dataset.pg; renderGrid(); $('p-grid').scrollIntoView({block:'start'}); });
+$('p-grid').addEventListener('change', async e=>{ const a=e.target.dataset.asin; if(!a) return; S.overrides[a]=Math.max(1,parseInt(e.target.value)||1); await prep(); renderGrid(); });
+['s-cat','s-sort','s-min','s-max','s-best'].forEach(id=>$(id).addEventListener('input', ()=>{ S.page=0; renderGrid(); }));
+$('g-q').addEventListener('input', ()=>{ S.page=0; if ((location.hash.slice(1)||'dashboard')==='products') renderGrid(); });
+['w-method','w-uni'].forEach(id=>$(id).addEventListener('change', async()=>{ await prep(); renderAll(); }));
+$('margin').addEventListener('change', async()=>{ $('o-margin').value=$('margin').value; await prep(); renderAll(); });
+$('o-margin').addEventListener('change', async()=>{ $('margin').value=$('o-margin').value; await prep(); renderAll(); });
+$('o-cap').addEventListener('change', ()=>renderCart());
+$('b-clean').addEventListener('click', async()=>{ applyClean(); S.overrides={}; await prep(); fillCats(); renderAll(); });
+$('b-sample').addEventListener('click', ()=>loadSample());
+async function readSampled(f, max){
+  // Dataset asli diurutkan per kategori: ambil potongan acak di seluruh file, bukan N baris pertama.
+  const headTxt = await f.slice(0, 65536).text(); const header = headTxt.slice(0, headTxt.indexOf('\n'));
+  if (f.size < 25e6){ const csv=parseCSV(await f.text()); return {csv, note:''}; }
+  const chunks=60, size=Math.ceil(max*260/chunks)+2048; let body=[];
+  for (let k=0;k<chunks;k++){
+    const off=Math.floor((k+Math.random())*(f.size/chunks)); let t=await f.slice(off, Math.min(f.size, off+size)).text();
+    t=t.slice(t.indexOf('\n')+1); t=t.slice(0, t.lastIndexOf('\n')+1); body.push(t);
+    $('src-note').textContent=`· membaca potongan ${k+1}/${chunks}…`; await tick();
+  }
+  const csv=parseCSV(header+'\n'+body.join(''));
+  return {csv, note:`sampel acak dari ${chunks} potongan file`};
+}
+$('b-load').addEventListener('click', async()=>{
+  const f=$('f-prod').files[0]; if(!f){ $('src-note').textContent='· Pilih file amazon_products.csv dulu.'; return; }
+  try{
+    const max=+$('f-rows').value||20000;
+    const {csv,note}=await readSampled(f,max);
+    for (let i=csv.rows.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [csv.rows[i],csv.rows[j]]=[csv.rows[j],csv.rows[i]]; }
+    csv.rows=csv.rows.slice(0,max);
+    const cf=$('f-cat').files[0]; const cats= cf ? parseCSV(await cf.text()) : CATS;
+    await setData(normalize(csv,cats), `${f.name} (${csv.rows.length.toLocaleString()} baris${note?', '+note:''})`);
+  }catch(err){ $('src-note').textContent='· Gagal memuat: '+err.message; }
+});
+let CATS=null, DEFAULT=null;
+async function fetchText(url, label){
+  const res=await fetch(url); if(!res.ok) throw new Error(label+' tidak ditemukan');
+  const reader=res.body.getReader(); const parts=[]; let got=0;
+  for(;;){ const {done,value}=await reader.read(); if(done) break; parts.push(value); got+=value.length; ($('bootmsg')||{}).textContent=`Memuat ${label}… ${(got/1e6).toFixed(1)} MB`; }
+  return new TextDecoder().decode(await new Blob(parts).arrayBuffer());
+}
+async function loadSample(){
+  if (!DEFAULT){ CATS=parseCSV(await fetchText('data/amazon_categories.csv','kategori')); DEFAULT=parseCSV(await fetchText('data/amazon_products_sample.csv','Amazon Products Dataset 2023')); }
+  const n=new Set(DEFAULT.rows.map(r=>r[DEFAULT.header.indexOf('category_id')])).size;
+  return setData(normalize(DEFAULT,CATS), `Amazon Products Dataset 2023, sampel asli ${DEFAULT.rows.length.toLocaleString()} produk (20 per kategori, ${n} kategori)`);
+}
+
+// ---------- OPTIMASI ETALASE ----------
+function pool(){
+  const c=$('o-cat').value; let R=rows().filter(r=>!c||r.category===c);
+  R.sort((a,b)=>b.v-a.v || (a.asin<b.asin?-1:1));
+  return R.slice(0, Math.max(1,+$('o-n').value||20));
+}
+const REC_MAX=26, ALGO={iterative:'Iteratif',recursive:'Rekursif',both:'Iteratif & Rekursif'};
+const radio = n => document.querySelector(`input[name="${n}"]:checked`).value;
+function checkN(){
+  const m=radio('o-algo'), n=+$('o-n').value||0, bad = m!=='iterative' && n>REC_MAX;
+  $('o-nwarn').innerHTML = bad ? `<span class="badge b-bad">n terlalu besar</span> Rekursif O(2ⁿ) hanya dijalankan untuk n ≤ ${REC_MAX}. Kecilkan n atau pilih Iteratif.` : (m!=='iterative' && n>20 ? `Rekursif dengan n = ${n} bisa butuh beberapa detik (timeout 20 detik).` : '');
+  $('b-run').disabled = bad; $('b-run').textContent = `▶ Jalankan ${ALGO[m]} (n = ${n})`;
+}
+async function runOpt(mode, target, items){
+  const W=Math.max(0,parseInt($('o-cap').value)||0);
+  items = items || pool();
+  if (mode!=='iterative' && items.length>REC_MAX){ $(target).innerHTML=`<p class="alert">Input size n = ${items.length} terlalu besar untuk Rekursif (maks. ${REC_MAX}).</p>`; return; }
+  document.querySelectorAll('button').forEach(b=>b.disabled=true); $(target).innerHTML='<p class="alert">Menjalankan algoritma Python…</p>'; await tick();
+  const out = JSON.parse(F('run')(JSON.stringify({weights:items.map(r=>r.w), values:items.map(r=>r.v), W, mode, timeout:20})));
+  document.querySelectorAll('button').forEach(b=>b.disabled=false); checkN();
+  const res = out.iterative || out.recursive;
+  if (!res){ $(target).innerHTML=`<p class="alert"><span class="badge b-warn">TIMEOUT</span> Rekursif melewati batas waktu 20 detik. Kecilkan input size n.</p>`; return; }
+  S.last={mode, items, res, out};
+  if (mode==='both') S.cmp=S.last;
+  renderOpt(); renderCart(); renderCmp();
+}
+function runtimeTable(L){
+  const rowsT=[['iterative','Iteratif','DP Bottom-Up','O(n·W)','O(n·W)'],['recursive','Rekursif','Brute Force','O(2ⁿ)','O(n)']].filter(([k])=>L.mode===k||L.mode==='both');
+  return `<div class="tbl"><table class="stack"><thead><tr><th>Algoritma</th><th>Metode</th><th class="num">Input size (n)</th><th class="num">W</th><th>Status</th><th class="num">Running time</th><th class="num">Operasi</th><th class="num">Profit maksimum</th><th>Waktu</th><th>Ruang</th></tr></thead><tbody>${rowsT.map(([k,nm,me,tc,sc])=>{const r=L.out[k];return `<tr><td><b>${nm}</b></td><td>${me}</td><td class="num">${L.items.length}</td><td class="num">${esc($('o-cap').value)}</td><td><span class="badge ${r?'b-ok':'b-warn'}">${r?'COMPLETED':'TIMEOUT'}</span></td><td class="num">${r?ftime(r.elapsed):'> 20 s'}</td><td class="num">${r?r.operations.toLocaleString():'–'}</td><td class="num">${r?money(r.max_value):'–'}</td><td>${tc}</td><td>${sc}</td></tr>`;}).join('')}</tbody></table></div>`;
+}
+function cmpBanner(o){
+  if (!(o.iterative && o.recursive)) return '';
+  const same=o.iterative.max_value===o.recursive.max_value;
+  return `<p class="alert"><span class="badge ${same?'b-ok':'b-bad'}">${same?'PROFIT OPTIMAL SAMA':'PROFIT BERBEDA'}</span> Iteratif ${money(o.iterative.max_value)} dalam ${ftime(o.iterative.elapsed)} (${o.iterative.operations.toLocaleString()} sel DP) • Rekursif ${money(o.recursive.max_value)} dalam ${ftime(o.recursive.elapsed)} (${o.recursive.operations.toLocaleString()} pemanggilan) • hash input <code>${esc(o.fingerprint)}</code></p>`;
+}
+function renderCart(){
+  const L=S.last; $('g-count').textContent = L ? L.res.selected.length : 0;
+  if (!L){ $('cart').innerHTML=`<div class="hd"><b>Etalase display</b><span>0 / ${esc($('o-cap').value)} unit</span></div><div class="empty">${SI.cart}<p>Etalase masih kosong.<br>Pilih algoritma dan input size, lalu tekan <b>Jalankan</b>.</p></div>`; return; }
+  const r=L.res, items=r.selected.map(j=>L.items[j]).sort((a,b)=>b.v-a.v), pct=r.capacity? r.total_weight/r.capacity*100 : 0;
+  $('cart').innerHTML = `<div class="hd"><b>Etalase display</b><span class="badge b-cy">${ALGO[L.mode]}</span></div>
+   <div class="items">${items.map(x=>{const lk=look(x.category);return `<div class="ci"><div class="th" style="background:${lk.bg}">${lk.svg}</div><div><div class="nm">${esc(x.title)}</div><small>${esc(x.category)} · ${x.w} unit</small></div><div class="pr"><b>${money(x.v)}</b><br><small>${usd(x.price)}</small></div></div>`;}).join('') || '<div class="empty">Tidak ada produk yang muat.</div>'}</div>
+   <div class="sum"><div><span>Produk terpilih</span><b>${r.selected.length} dari ${r.n}</b></div>
+    <div><span>Total berat</span><b>${r.total_weight} unit</b></div>
+    <div><span>Kapasitas tersisa</span><b>${r.capacity-r.total_weight} unit</b></div>
+    <div class="cap" role="img" aria-label="Utilisasi ${pct.toFixed(1)} persen"><i style="width:${Math.min(pct,100)}%"></i></div>
+    <div><span>Utilisasi kapasitas</span><b>${pct.toFixed(1)}%</b></div>
+    <div class="tot"><span>Total estimasi profit</span><span style="color:var(--ok)">${money(r.max_value)}</span></div>
+    <p class="note" style="margin:0">Margin ${esc($('margin').value)}% × harga. Bukan keuntungan aktual.</p></div>`;
+}
+function renderOpt(){
+  const L=S.last; if(!L) return; const r=L.res, sel=new Set(r.selected);
+  const viol=Object.values(L.out.violations).flat();
+  $('o-res').innerHTML = `<h2>Tabel running time</h2>${runtimeTable(L)}
+   ${L.out.error?`<p class="alert"><span class="badge b-warn">TIMEOUT</span> ${esc(L.out.error)}</p>`:''}
+   ${cmpBanner(L.out)}
+   <p class="note">${viol.length?'⚠ '+esc(viol.join('; ')):'✔ Validasi: kapasitas tidak terlampaui, tiap produk dipilih maksimal sekali, total profit konsisten.'}</p>
+   <div class="grid c2"><div class="card"><div id="ch-sel" class="chart"></div></div><div class="card"><div id="ch-sc" class="chart"></div></div></div>
+   <h2>Kandidat produk (${L.items.length})</h2><div class="pgrid">${L.items.map(x=>card(x,inShelf(),false)).join('')}</div>`;
+  const S2=r.selected.map(j=>L.items[j]).sort((a,b)=>a.v-b.v);
+  plot('ch-sel',[{type:'bar',orientation:'h',x:S2.map(x=>x.v/100),y:S2.map(x=>x.title),marker:{color:CYAN}}], lay('Estimasi profit produk di etalase (USD)',{margin:{l:200,r:10,t:46,b:40}}));
+  const tr = f => { const d=L.items.filter((_,j)=>sel.has(j)===f); return {type:'scatter',mode:'markers',name:f?'Di etalase':'Tidak dipilih',x:d.map(x=>x.w),y:d.map(x=>x.v/100),text:d.map(x=>x.title),marker:{size:10,color:f?CYAN:'#B8C4D3',line:{color:'#fff',width:1}}}; };
+  plot('ch-sc',[tr(false),tr(true)], lay('Berat vs estimasi profit kandidat',{xaxis:{title:'Berat (unit)'},yaxis:{title:'USD'}}));
+}
+$('b-run').addEventListener('click',()=>runOpt(radio('o-algo'),'o-res'));
+document.querySelectorAll('input[name="o-algo"]').forEach(x=>x.addEventListener('change',checkN));
+$('o-n').addEventListener('input',checkN);
+
+// ---------- COMPARISON ----------
+function renderCmp(){
+  const C=S.cmp; if(!C) return; const a=C.out.iterative, b=C.out.recursive; if(!a||!b){ $('cmp-res').innerHTML=cmpBanner(C.out)||'<p class="alert">Rekursif timeout.</p>'; return; }
+  const rowsT=[['Metode','Bottom-Up DP','Brute Force'],['Kompleksitas waktu','O(n·W)','O(2ⁿ)'],['Kompleksitas ruang','O(n·W)','O(n)'],['Jumlah produk (n)',a.n,b.n],['Kapasitas (W)',a.capacity,b.capacity],['Hash input',C.out.fingerprint,C.out.fingerprint],['Maximum estimated profit',money(a.max_value),money(b.max_value)],['Produk terpilih',a.selected.length,b.selected.length],['Total berat',a.total_weight,b.total_weight],['Operasi',a.operations.toLocaleString()+' sel',b.operations.toLocaleString()+' panggilan'],['Waktu eksekusi',ftime(a.elapsed),ftime(b.elapsed)]];
+  $('cmp-res').innerHTML = cmpBanner(C.out)+`<div class="tbl"><table class="stack"><thead><tr><th>Parameter</th><th>Iteratif</th><th>Rekursif</th></tr></thead><tbody>${rowsT.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="grid c2" style="margin-top:14px"><div class="card"><div id="ch-ct" class="chart"></div></div><div class="card"><div id="ch-co" class="chart"></div></div></div>`;
+  plot('ch-ct',[{type:'bar',x:['Iteratif','Rekursif'],y:[a.elapsed*1e3,b.elapsed*1e3],marker:{color:[CYAN,NAVY3]},text:[ftime(a.elapsed),ftime(b.elapsed)]}], lay('Waktu eksekusi (ms)'));
+  plot('ch-co',[{type:'bar',x:['Iteratif','Rekursif'],y:[a.operations,b.operations],marker:{color:[CYAN,NAVY3]}}], lay('Jumlah operasi (log)',{yaxis:{type:'log'}}));
+}
+$('b-cmp').addEventListener('click',()=>runOpt('both','cmp-res', pool().slice(0,REC_MAX)));
+$('b-val').addEventListener('click', async()=>{
+  $('val-res').innerHTML='<p class="alert">Memvalidasi…</p>'; await tick();
+  const r=JSON.parse(F('validate')(+$('v-n').value||200));
+  const L={profit_sama:'Kedua algoritma menghasilkan profit maksimum yang sama (= oracle itertools)',kapasitas_aman:'Kapasitas tidak pernah terlampaui',produk_unik:'Setiap produk hanya dipilih sekali',hasil_konsisten:'Total profit & berat konsisten dengan produk terpilih',input_identik:'Input kedua algoritma identik & tidak dimodifikasi'};
+  const all=Object.keys(L).every(k=>r[k]===r.total);
+  $('val-res').innerHTML=`<p><span class="badge ${all?'b-ok':'b-bad'}">${all?'SEMUA PENGUJIAN LULUS':'ADA YANG GAGAL'}</span></p><div class="tbl"><table class="stack"><thead><tr><th>Pengujian</th><th class="num">Lulus</th><th>Status</th></tr></thead><tbody>${Object.entries(L).map(([k,t])=>`<tr><td>${t}</td><td class="num">${r[k]}/${r.total}</td><td><span class="badge ${r[k]===r.total?'b-ok':'b-bad'}">${r[k]===r.total?'PASS':'FAIL'}</span></td></tr>`).join('')}</tbody></table></div>`;
+});
+
+// ---------- BENCHMARK ----------
+const SIZES=[1,10,20,30,40,50,100,200,500,1000,10000,100000];
+$('bm-sizes').innerHTML = SIZES.map(n=>`<label style="display:inline-flex;gap:4px;align-items:center;margin-right:10px;font-weight:500"><input type="checkbox" id="sz-${n}" checked>${n.toLocaleString()}</label>`).join('');
+function benchSizes(){
+  const extra=[], bad=[];
+  $('bm-custom').value.split(/[,;]/).map(s=>s.trim().replace(/\./g,'')).filter(Boolean).forEach(s=>(/^\d+$/.test(s)&&+s>=1&&+s<=1e6?extra:bad).push(s));
+  const sizes=[...new Set([...SIZES.filter(n=>$('sz-'+n).checked), ...extra.map(Number)])].sort((a,b)=>a-b);
+  $('bm-list').textContent = 'Input size yang diuji: '+(sizes.length?sizes.map(n=>n.toLocaleString()).join(', '):'belum ada')+(bad.length?` · diabaikan: ${bad.join(', ')}`:'');
+  return sizes;
+}
+$('bm-sizes').addEventListener('change',benchSizes); $('bm-custom').addEventListener('input',benchSizes);
+$('b-bench').addEventListener('click', async()=>{
+  const algos = {both:['iterative','recursive'],iterative:['iterative'],recursive:['recursive']}[radio('bm-algo')];
+  const sizes=benchSizes(), W=+$('bm-cap').value||100, reps=+$('bm-reps').value||3, to=+$('bm-to').value||3, rmax=+$('bm-max').value||26, maxc=+$('bm-cells').value||12e6;
+  const R=rows(); const out=[]; let recTO=null, total=sizes.length*algos.length, step=0;
+  if(!sizes.length){ $('bm-msg').textContent='Pilih minimal satu input size.'; return; }
+  document.querySelectorAll('button').forEach(b=>b.disabled=true);
+  for (const n of sizes){
+    const hash=F('make_instance')(JSON.stringify({pool_w:R.map(r=>r.w),pool_v:R.map(r=>r.v),n,W,seed:42}));
+    for (const algo of algos){
+      step++; $('bm-prog').style.width=(step/total*100)+'%'; $('bm-msg').textContent=`n = ${n.toLocaleString()} • ${algo}`; await tick();
+      let skip=null;
+      if (algo==='recursive'){ if(recTO!==null) skip=`n=${recTO} sudah TIMEOUT`; else if(n>rmax) skip=`n > batas aman rekursif (${rmax})`; }
+      else if (n*(W+1)>maxc) skip=`tabel ${(n*(W+1)).toLocaleString()} sel > batas memori`;
+      if (skip){ out.push({n,algo,status:'SKIPPED',avg:null,ops:null,best:null,hash,note:'Tidak dijalankan: '+skip}); continue; }
+      const r=JSON.parse(F('bench')(algo,reps, algo==='recursive'?to:600));
+      if (r.status==='TIMEOUT' && algo==='recursive') recTO=n;
+      const avg = r.status==='COMPLETED' ? r.times.reduce((a,b)=>a+b,0)/r.times.length : null;
+      out.push({n,algo,status:r.status,avg,reps:r.times.length,ops:r.operations,best:r.max_value,hash,note:r.note});
+    }
+  }
+  document.querySelectorAll('button').forEach(b=>b.disabled=false); $('bm-msg').textContent='Selesai.';
+  S.bench={out,to}; renderBench();
+});
+function renderBench(){
+  const {out,to}=S.bench, B={COMPLETED:'b-ok',TIMEOUT:'b-warn',SKIPPED:'b-skip'}, lab={iterative:'Iteratif (DP)',recursive:'Rekursif (BF)'};
+  const match = n => { const d=out.filter(r=>r.n===n&&r.status==='COMPLETED'); return d.length===2 ? (d[0].best===d[1].best?'✔':'✘') : '–'; };
+  const ns=[...new Set(out.map(r=>r.n))], cell=(n,a)=>{const r=out.find(x=>x.n===n&&x.algo===a); return !r?'<span class="note">tidak dipilih</span>':r.status==='COMPLETED'?ftime(r.avg):`<span class="badge ${B[r.status]}">${r.status}</span>`;};
+  const ratio=n=>{const a=out.find(x=>x.n===n&&x.algo==='iterative'), b=out.find(x=>x.n===n&&x.algo==='recursive'); return a&&b&&a.avg&&b.avg ? (b.avg/a.avg).toLocaleString('en-US',{maximumFractionDigits:1})+'×' : '–';};
+  $('bm-out').innerHTML = `<h2>Tabel perbandingan running time: Iteratif vs Rekursif</h2><div class="tbl"><table class="stack"><thead><tr><th class="num">Input size (n)</th><th class="num">Running time Iteratif</th><th class="num">Running time Rekursif</th><th class="num">Rekursif / Iteratif</th><th>Profit sama</th></tr></thead><tbody>${ns.map(n=>`<tr><td class="num"><b>${n.toLocaleString()}</b></td><td class="num">${cell(n,'iterative')}</td><td class="num">${cell(n,'recursive')}</td><td class="num">${ratio(n)}</td><td>${match(n)}</td></tr>`).join('')}</tbody></table></div>
+  <p class="note">Running time = rata-rata beberapa repetisi. TIMEOUT = dihentikan karena melewati batas waktu; SKIPPED = tidak dijalankan karena input terlalu besar.</p>
+  <h2>Grafik running time</h2><div class="grid c2">${['b1','b2','b3','b4'].map(i=>`<div class="card"><div id="ch-${i}" class="chart"></div></div>`).join('')}</div>
+  <details class="card" style="margin-top:14px"><summary>Detail hasil benchmark</summary><div class="tbl"><table class="stack"><thead><tr><th class="num">n</th><th>Algoritma</th><th>Status</th><th class="num">Rata-rata</th><th class="num">Operasi</th><th>Profit sama</th><th>Hash input</th><th>Catatan</th></tr></thead><tbody>${out.map(r=>`<tr><td class="num">${r.n.toLocaleString()}</td><td>${lab[r.algo]}</td><td><span class="badge ${B[r.status]}">${r.status}</span></td><td class="num">${ftime(r.avg)}</td><td class="num">${r.ops==null?'–':r.ops.toLocaleString()}</td><td>${match(r.n)}</td><td><code>${esc(r.hash)}</code></td><td>${esc(r.note)}</td></tr>`).join('')}</tbody></table></div></details>`;
+  const done=a=>out.filter(r=>r.algo===a&&r.status==='COMPLETED'), col={iterative:CYAN,recursive:NAVY3};
+  const tr=(a,f,extra={})=>({type:'scatter',mode:'lines+markers',name:lab[a],x:done(a).map(r=>r.n),y:done(a).map(f),line:{color:col[a],width:3},...extra});
+  plot('ch-b1',['iterative','recursive'].map(a=>tr(a,r=>r.avg*1e3)), lay('Line chart: running time (ms)',{xaxis:{type:'log',title:'n'},yaxis:{title:'ms'}}));
+  plot('ch-b2',['iterative','recursive'].map(a=>({type:'bar',name:lab[a],x:done(a).map(r=>String(r.n)),y:done(a).map(r=>r.avg*1e3),marker:{color:col[a]}})), lay('Bar chart: running time (ms)',{barmode:'group',xaxis:{type:'category',title:'n'}}));
+  const tos=out.filter(r=>r.status==='TIMEOUT');
+  plot('ch-b3',[...['iterative','recursive'].map(a=>tr(a,r=>r.avg)), {type:'scatter',mode:'markers',name:'TIMEOUT (≥ batas)',x:tos.map(r=>r.n),y:tos.map(()=>to),marker:{symbol:'x',size:14,color:'#F79009'}}], lay('Logarithmic runtime (detik, log–log)',{xaxis:{type:'log',title:'n'},yaxis:{type:'log'}}));
+  plot('ch-b4',['iterative','recursive'].map(a=>{const d=out.filter(r=>r.algo===a&&r.ops!=null);return {type:'scatter',mode:'lines+markers',name:lab[a]+' – terukur',x:d.map(r=>r.n),y:d.map(r=>r.ops),line:{color:col[a],width:3}};}), lay('Operation count (log–log)',{xaxis:{type:'log',title:'n'},yaxis:{type:'log'}}));
+}
+
+function renderAll(){ if(S.last) renderOpt(); renderCart(); renderCmp(); checkN(); benchSizes(); route(); }
+
+// ---------- BOOT ----------
+(async()=>{
+  try{
+    $('bootbar').style.width='30%';
+    py = await loadPyodide();
+    $('bootbar').style.width='75%'; $('bootmsg').textContent='Memuat modul knapsack.py…';
+    py.runPython($('py-knapsack').textContent);
+    py.runPython($('py-glue').textContent);
+    $('bootbar').style.width='95%';
+    ready=true;
+    await loadSample(); renderCart();
+    $('boot').remove();
+  }catch(err){ $('bootmsg').textContent='Gagal memuat Python di browser: '+err.message+'. Gunakan versi Streamlit lokal.'; }
+})();
+}
+
+</script>
+</body>
+</html>
